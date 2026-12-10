@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="mn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Төсөв — Орлого, зарлага</title>
+<style>
+:root { color-scheme: dark; --background:#101713; --surface:#19241e; --line:#34443a; --text:#f0f6f1; --muted:#afc0b4; --green:#a9ef9e; --red:#ffb4a5; font-family:system-ui,sans-serif; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--background); color:var(--text); }
+main { max-width:1100px; padding:36px 24px 60px; margin:auto; }
+header { display:flex; justify-content:space-between; align-items:center; gap:14px; margin-bottom:44px; }
+.brand { display:flex; align-items:center; gap:10px; font-weight:750; }
+.logo { display:grid; place-items:center; background:var(--green); color:#142017; width:36px; height:36px; border-radius:12px; }
+.local { font-size:.82rem; color:var(--muted); text-align:right; }
+h1 { font-size:clamp(2rem,6vw,3.5rem); margin:0; line-height:1.1; letter-spacing:-.045em; }
+h2 { font-size:1.16rem; margin:0 0 20px; }
+p { color:var(--muted); }
+.summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:14px; margin:28px 0 20px; }
+.card,.panel { background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:22px; }
+.card span { display:block; font-size:.86rem; color:var(--muted); margin-bottom:12px; }
+.card strong { display:block; font-size:clamp(1.25rem,3vw,2rem); font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.balance { background:var(--green); color:#132318; border-color:transparent; }
+.balance span { color:#29472e; }
+.income { color:var(--green); }
+.expense { color:var(--red); }
+.content { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.55fr); gap:20px; align-items:start; }
+label { display:block; font-size:.86rem; margin-bottom:6px; }
+input,select,button { font:inherit; border-radius:10px; min-height:43px; }
+input,select { display:block; width:100%; min-width:0; background:var(--background); border:1px solid var(--line); color:var(--text); padding:9px 11px; }
+form { display:grid; gap:14px; }
+button { cursor:pointer; border:1px solid transparent; padding:8px 14px; }
+.primary { background:var(--green); color:#132318; font-weight:750; }
+button:hover { filter:brightness(1.12); }
+:focus-visible { outline:2px solid #f3d986; outline-offset:3px; }
+.month-control { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:24px; }
+.month-control label { font-weight:700; margin:0; }
+.month-control input { width:190px; }
+.breakdown { margin-top:20px; }
+.breakdown h2 { margin-bottom:12px; }
+#top-expense { color:var(--text); font-weight:650; overflow-wrap:anywhere; }
+#income-detail, #net-status { display:block; margin-top:8px; font-size:.83rem; }
+#income-detail span { display:block; }
+#expense-breakdown li { grid-template-columns:minmax(0,1fr) auto; }
+#expense-breakdown progress { grid-column:1/-1; width:100%; height:8px; accent-color:var(--green); }
+.history-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+.history-head h2 { margin:0; }
+.history-head select { width:auto; max-width:100%; }
+ul { list-style:none; padding:0; margin:0; }
+li { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,auto) auto; align-items:center; gap:10px; padding:12px 0; border-top:1px solid var(--line); }
+li span, li strong { overflow-wrap:anywhere; }
+li small { display:block; color:var(--muted); margin-top:4px; }
+.remove { background:transparent; border-color:var(--line); color:var(--muted); padding:6px 9px; font-size:.78rem; }
+.empty { border:1px dashed var(--line); border-radius:12px; padding:24px 12px; text-align:center; margin:0; }
+#status { margin:0; font-size:.85rem; }
+#status:empty { display:none; }
+@media(max-width:720px) { .content { grid-template-columns:1fr; } main { padding:24px 16px 40px; } .card,.panel { padding:16px; } }
+@media(max-width:450px) { .summary { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } .balance { grid-column:1/-1; } }
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand"><span class="logo" aria-hidden="true">₮</span> Төсөв</div><div class="local">Энэ хөтөч дээр хадгалагдана</div></header>
+<h1>Орлого, зарлага</h1>
+<p>Гүйлгээгээ бүртгэж, сар бүрийн орлого, зарлагаа хянаарай.</p>
+<div class="month-control">
+<label for="month">Тайлангийн сар</label>
+<input id="month" type="month" required pattern="[0-9]{4}-[0-9]{2}" placeholder="ЖЖЖЖ-СС">
+</div>
+<p id="month-error" role="status" hidden>Сараа ЖЖЖЖ-СС хэлбэрээр оруулна уу.</p>
+<section class="summary" aria-label="Санхүүгийн дүн" aria-live="polite">
+<div class="card balance"><span>Сарын тэнцэл</span><strong id="balance">0 ₮</strong><small id="net-status"></small></div>
+<div class="card"><span>Нийт орлого</span><strong class="income" id="income">0 ₮</strong><small id="income-detail"></small></div>
+<div class="card"><span>Нийт зарлага</span><strong class="expense" id="expense">0 ₮</strong></div>
+</section>
+<div class="content">
+<section class="panel">
+<h2>Шинэ гүйлгээ</h2>
+<form id="entry">
+<div><label for="type">Төрөл</label><select id="type"><option value="income">Орлого</option><option value="expense">Зарлага</option></select></div>
+<div><label for="category">Ангилал</label><select id="category" required></select></div>
+<div><label for="amount">Дүн (₮)</label><input id="amount" type="number" inputmode="numeric" min="1" max="999999999999" step="1" placeholder="50000" required></div>
+<div><label for="description">Тайлбар</label><input id="description" maxlength="100" placeholder="Жишээ нь цалин, хүнс"></div>
+<div><label for="date">Огноо</label><input id="date" type="date" required></div>
+<button class="primary" type="submit">Гүйлгээ нэмэх</button>
+<p id="status" role="status"></p>
+</form>
+</section>
+<section class="panel">
+<div class="history-head"><h2>Гүйлгээний түүх</h2><select id="filter" aria-label="Гүйлгээг төрлөөр шүүх"><option value="all">Бүгд</option><option value="income">Орлого</option><option value="expense">Зарлага</option></select></div>
+<p class="empty" id="empty">Гүйлгээ бүртгэгдээгүй байна.</p>
+<ul id="history"></ul>
+</section>
+</div>
+<section class="panel breakdown" aria-labelledby="expense-title">
+<h2 id="expense-title">Сарын зарлагын задаргаа</h2>
+<p id="top-expense" aria-live="polite"></p>
+<ul id="expense-breakdown"></ul>
+</section>
+</main>
+<script>
+const byId = (id) => document.getElementById(id);
+const storageKey = 'mongolian-budget-v1:' + location.pathname.replace(/index\.html$/, '');
+const number = new Intl.NumberFormat('mn-MN');
+const money = (amount) => number.format(amount) + ' ₮';
+const labels = { income: 'Орлого', expense: 'Зарлага' };
+const categories = {
+  income: {
+    employment: 'Хөдөлмөрийн орлого',
+    nonEmployment: 'Хөдөлмөрийн бус орлого'
+  },
+  expense: {
+    food: 'Хоол хүнс',
+    transport: 'Тээвэр',
+    communication: 'Харилцаа холбоо',
+    household: 'Ахуйн хэрэглээ',
+    personal: 'Хувийн хэрэглээ',
+    education: 'Боловсрол',
+    health: 'Эрүүл мэнд',
+    entertainment: 'Зугаа цэнгэл',
+    subscriptions: 'Захиалгат үйлчилгээ',
+    gifts: 'Бэлэг, тусламж',
+    debt: 'Өр төлөлт',
+    other: 'Бусад'
+  }
+};
+const uncategorized = 'Ангилаагүй';
+const form = byId('entry');
+const monthInput = byId('month');
+let reportMonth;
+const status = byId('status');
+let entries = [];
+
+try {
+  const saved = JSON.parse(localStorage.getItem(storageKey) ?? '[]');
+  if (!Array.isArray(saved)) throw new Error('Invalid transaction list');
+  entries = saved;
+} catch {
+  status.textContent = 'Хадгалсан мэдээллийг уншиж чадсангүй.';
+}
+
+function today() {
+  const date = new Date();
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()]
+    .map((part) => String(part).padStart(2, '0')).join('-');
+}
+
+function save(nextEntries, message) {
+  try {
+    localStorage.setItem(storageKey, JSON.stringify(nextEntries));
+  } catch {
+    status.textContent = 'Өөрчлөлтийг хадгалж чадсангүй. Хөтчийн хадгалах тохиргоог шалгаарай.';
+    return false;
+  }
+  entries = nextEntries;
+  render();
+  status.textContent = message;
+  return true;
+}
+
+function updateCategories() {
+  const options = Object.entries(categories[byId('type').value]);
+  byId('category').replaceChildren(...options.map(([value, label]) => new Option(label, value)));
+}
+
+function render() {
+  const monthlyEntries = entries.filter((entry) => entry.date.slice(0, 7) === reportMonth);
+  const totals = { income: 0, expense: 0 };
+  const incomeByCategory = new Map();
+  const expenseByCategory = new Map();
+  for (const entry of monthlyEntries) {
+    totals[entry.type] += entry.amount;
+    const breakdown = entry.type === 'income' ? incomeByCategory : expenseByCategory;
+    const category = categories[entry.type][entry.category] ?? uncategorized;
+    breakdown.set(category, (breakdown.get(category) ?? 0) + entry.amount);
+  }
+
+  const net = totals.income - totals.expense;
+  byId('income').textContent = money(totals.income);
+  byId('expense').textContent = money(totals.expense);
+  byId('balance').textContent = money(net);
+  let netStatus = 'Тэнцсэн';
+  if (!monthlyEntries.length) netStatus = 'Гүйлгээ байхгүй';
+  else if (net > 0) netStatus = 'Илүүдэл';
+  else if (net < 0) netStatus = 'Алдагдал';
+  byId('net-status').textContent = netStatus;
+
+  const incomeCategories = Object.values(categories.income);
+  if (incomeByCategory.has(uncategorized)) incomeCategories.push(uncategorized);
+  const incomeLines = incomeCategories.map((label) => {
+    const line = document.createElement('span');
+    line.textContent = label + ' · ' + money(incomeByCategory.get(label) ?? 0);
+    return line;
+  });
+  byId('income-detail').replaceChildren(...incomeLines);
+
+  const rankedExpenses = [...expenseByCategory].sort((a, b) => b[1] - a[1]);
+  const topAmount = rankedExpenses[0]?.[1];
+  const topCategories = rankedExpenses.filter(([, amount]) => amount === topAmount).map(([label]) => label);
+  byId('top-expense').textContent = topCategories.length
+    ? 'Хамгийн их зарлага — ' + topCategories.join(', ') + ' · ' + money(topAmount) + (topCategories.length > 1 ? ' тус бүр' : '')
+    : 'Энэ сард зарлага бүртгэгдээгүй байна.';
+  const expenseRows = rankedExpenses.map(([label, amount]) => {
+    const row = document.createElement('li');
+    const name = document.createElement('span');
+    name.textContent = label;
+    const value = document.createElement('strong');
+    value.textContent = money(amount);
+    const bar = document.createElement('progress');
+    bar.max = totals.expense;
+    bar.value = amount;
+    bar.setAttribute('aria-label', label + ' ангиллын нийт зарлагад эзлэх хувь');
+    row.append(name, value, bar);
+    return row;
+  });
+  byId('expense-breakdown').replaceChildren(...expenseRows);
+
+  const filter = byId('filter').value;
+  const visible = monthlyEntries.filter((entry) => filter === 'all' || entry.type === filter)
+    .sort((a, b) => b.date.localeCompare(a.date));
+  byId('empty').hidden = visible.length > 0;
+  byId('empty').textContent = monthlyEntries.length ? 'Энэ төрлийн гүйлгээ байхгүй байна.' : 'Энэ сард гүйлгээ бүртгэгдээгүй байна.';
+  const rows = visible.map((entry) => {
+    const row = document.createElement('li');
+    const details = document.createElement('span');
+    details.textContent = entry.description || labels[entry.type];
+    const date = document.createElement('small');
+    date.textContent = [entry.date, labels[entry.type], categories[entry.type][entry.category] ?? uncategorized].join(' · ');
+    details.append(date);
+    const amount = document.createElement('strong');
+    amount.className = entry.type;
+    amount.textContent = (entry.type === 'income' ? '+' : '−') + money(entry.amount);
+    const remove = document.createElement('button');
+    remove.type = 'button';
+    remove.className = 'remove';
+    remove.textContent = 'Устгах';
+    remove.setAttribute('aria-label', details.firstChild.textContent + ' гүйлгээг устгах');
+    remove.addEventListener('click', () => {
+      if (confirm('Энэ гүйлгээг устгах уу?')) {
+        save(entries.filter((item) => item !== entry), 'Гүйлгээг устгалаа.');
+      }
+    });
+    row.append(details, amount, remove);
+    return row;
+  });
+  byId('history').replaceChildren(...rows);
+}
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const entry = {
+    type: byId('type').value,
+    category: byId('category').value,
+    amount: byId('amount').valueAsNumber,
+    description: byId('description').value.trim(),
+    date: byId('date').value
+  };
+  if (save([entry, ...entries], 'Гүйлгээг хадгаллаа.')) {
+    byId('amount').value = '';
+    byId('description').value = '';
+    byId('filter').value = 'all';
+    monthInput.value = entry.date.slice(0, 7);
+    updateMonth();
+    byId('amount').focus();
+  }
+});
+
+byId('filter').addEventListener('change', render);
+function updateMonth() {
+  const valid = /^\d{4}-(0[1-9]|1[0-2])$/.test(monthInput.value);
+  byId('month-error').hidden = valid;
+  monthInput.setAttribute('aria-invalid', String(!valid));
+  if (!valid) return;
+  reportMonth = monthInput.value;
+  render();
+}
+
+byId('type').addEventListener('change', updateCategories);
+monthInput.addEventListener('change', updateMonth);
+const currentDate = today();
+byId('date').value = currentDate;
+monthInput.value = currentDate.slice(0, 7);
+updateCategories();
+updateMonth();
+</script>
+</body>
+</html>
